@@ -17,6 +17,9 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <!-- SheetJS (xlsx) for Excel upload parsing -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Módulos locales de FisioPlanner -->
+    <script src="./js/data.js"></script>
+    <script src="./js/excel.js"></script>
 
     <style>
         body {
@@ -99,151 +102,19 @@
 
     <script type="text/babel">
         const { useState, useEffect, useMemo, useCallback, useRef } = React;
-
-        const FISIOTERAPEUTAS = [
-            "SANDRA", "ANGELA", "VIOLETA", "FERNANDO", 
-            "BERTA", "ESTHER", "NOELIA", "CHIARA", "ANA", "JUAN"
-        ];
-
-        const DIAS = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES"];
-
-        const HORARIOS_15MIN = [
-            "09:00", "09:15", "09:30", "09:45",
-            "10:00", "10:15", "10:30", "10:45",
-            "11:00", "11:15", "11:30", "11:45",
-            "12:00", "12:15", "12:30", "12:45",
-            "13:00", "13:15", "13:30", "13:45",
-            "14:00", "14:15", "14:30", "14:45",
-            "15:00", "15:15", "15:30", "15:45",
-            "16:00"
-        ];
-
-        const CATALOGO_ALUMNOS = [
-            { id: 1, nombre: "MARIO ÁLVAREZ", centro: "CEE", cuota: 4, fisioResponsable: "SANDRA", fisioSecundario: "ANGELA", observaciones: "3 ind + 1 taller. Prefiere mañanas" },
-            { id: 2, nombre: "DIANA APARICIO", centro: "CEE", cuota: 3, fisioResponsable: "VIOLETA", fisioSecundario: "FERNANDO", observaciones: "3 sesiones individuales" },
-            { id: 3, nombre: "HÉCTOR ARAGÓN", centro: "CEE", cuota: 4, fisioResponsable: "FERNANDO", fisioSecundario: "BERTA", observaciones: "2 ind + 2 taller" },
-            { id: 4, nombre: "VEGA AROCHENA", centro: "CEE", cuota: 4, fisioResponsable: "BERTA", fisioSecundario: "ESTHER", observaciones: "Alumno nuevo" },
-            { id: 5, nombre: "ALBA BIENZOBA", centro: "CEE", cuota: 4, fisioResponsable: "ESTHER", fisioSecundario: "NOELIA", observaciones: "3 ind + 1 taller" },
-            { id: 6, nombre: "AYLA CASANLENGUA", centro: "CEE", cuota: 4, fisioResponsable: "NOELIA", fisioSecundario: "CHIARA", observaciones: "4 sesiones ind" },
-            { id: 7, nombre: "MANUEL COLMENAR", centro: "CEE", cuota: 4, fisioResponsable: "CHIARA", fisioSecundario: "ANA", observaciones: "3 ind + 1 taller" },
-            { id: 8, nombre: "ROCÍO DE JODRA", centro: "CEE", cuota: 4, fisioResponsable: "ANA", fisioSecundario: "JUAN", observaciones: "3 ind + 1 taller" },
-            { id: 9, nombre: "ETHAN ELEY", centro: "CEE", cuota: 4, fisioResponsable: "FERNANDO", fisioSecundario: "SANDRA", observaciones: "Ruta llega 10:15. No asignarle antes. Logo Jue 15:00" },
-            { id: 10, nombre: "NICOLÁS ELIAS", centro: "CEE", cuota: 4, fisioResponsable: "JUAN", fisioSecundario: "ANGELA", observaciones: "3 ind + 1 taller" },
-            { id: 11, nombre: "VALENTINA ERQUIAGA", centro: "CEE", cuota: 4, fisioResponsable: "ANGELA", fisioSecundario: "VIOLETA", observaciones: "Llega en ruta 10:45. 3 ind + 1 taller" },
-            { id: 12, nombre: "SARA ESTEPA", centro: "CEE", cuota: 4, fisioResponsable: "BERTA", fisioSecundario: "FERNANDO", observaciones: "3 ind + 1 taller. Logo Mié 11:30, TO Jue 10:30" },
-            { id: 13, nombre: "MARCOS FERNÁNDEZ", centro: "CEE", cuota: 4, fisioResponsable: "VIOLETA", fisioSecundario: "SANDRA", observaciones: "Llega 10:00. Logo Mar 12:15. Comer en 1er turno" },
-            { id: 14, nombre: "NICOLÁS GALLEGO", centro: "CEE", cuota: 4, fisioResponsable: "NOELIA", fisioSecundario: "ESTHER", observaciones: "Comer 1er turno (siesta)" },
-            { id: 15, nombre: "ÁLVARO ALDA", centro: "CDR", cuota: 4, fisioResponsable: "SANDRA", fisioSecundario: "NOELIA", observaciones: "Fisio a las 13:45. No llega a piscina de ruta" },
-            { id: 16, nombre: "ANTONIO POZO", centro: "CDR", cuota: 4, fisioResponsable: "CHIARA", fisioSecundario: "FERNANDO", observaciones: "3 ind + 1 taller" },
-            { id: 17, nombre: "LAURA BALLESTEROS", centro: "CDR", cuota: 4, fisioResponsable: "ESTHER", fisioSecundario: "BERTA", observaciones: "Padres la traen entre 9:30 y 10:00" },
-            { id: 18, nombre: "SILVIA BORRÁS", centro: "CDR", cuota: 4, fisioResponsable: "SANDRA", fisioSecundario: "ANGELA", observaciones: "Piscina Mar 9:45 Sem 2" },
-            { id: 19, nombre: "MANUEL CAÑÓN", centro: "CDR", cuota: 4, fisioResponsable: "ANA", fisioSecundario: "JUAN", observaciones: "Ir al baño a las 10:45" },
-            { id: 20, nombre: "ANTONIO CARBONELL", centro: "CDR", cuota: 4, fisioResponsable: "ANGELA", fisioSecundario: "VIOLETA", observaciones: "Llega a las 9:00" },
-            { id: 21, nombre: "EDUARDO CARRASCOSA", centro: "CDR", cuota: 4, fisioResponsable: "NOELIA", fisioSecundario: "BERTA", observaciones: "3 ind + 1 taller" },
-            { id: 22, nombre: "MARÍA CERNUDA", centro: "CDR", cuota: 4, fisioResponsable: "NOELIA", fisioSecundario: "SANDRA", observaciones: "3 ind + 1 taller" },
-            { id: 23, nombre: "NATALIA DE LAMA", centro: "CDR", cuota: 1, fisioResponsable: "CHIARA", fisioSecundario: "ANA", observaciones: "1 sesión semanal. Comer en último turno" },
-            { id: 24, nombre: "IGNACIO DE LA PEÑA", centro: "CDR", cuota: 4, fisioResponsable: "BERTA", fisioSecundario: "ESTHER", observaciones: "Baño a las 10:45" },
-            { id: 25, nombre: "PILAR DE LA PLAZA", centro: "CDR", cuota: 4, fisioResponsable: "FERNANDO", fisioSecundario: "JUAN", observaciones: "Comer 1er turno. Fisio a última hora en silla" },
-            { id: 26, nombre: "LUCÍA VELASCO", centro: "CDR", cuota: 4, fisioResponsable: "NOELIA", fisioSecundario: "SANDRA", observaciones: "No fisio después de comer. TO Lun 11:30" },
-            { id: 27, nombre: "LUCÍA BUSTAMANTE", centro: "CDR", cuota: 4, fisioResponsable: "ESTHER", fisioSecundario: "FERNANDO", observaciones: "No fisio a las 14:30" },
-            { id: 28, nombre: "CARLOS GIL", centro: "CDR", cuota: 4, fisioResponsable: "VIOLETA", fisioSecundario: "ANGELA", observaciones: "4 sesiones individuales" },
-            { id: 29, nombre: "SERGIO GISBERT", centro: "CDR", cuota: 4, fisioResponsable: "FERNANDO", fisioSecundario: "BERTA", observaciones: "Llega a las 8:25" },
-            { id: 30, nombre: "KIKE", centro: "CEE", cuota: 4, fisioResponsable: "NOELIA", fisioSecundario: "SANDRA", observaciones: "Desayuna a las 11:00" },
-            { id: 31, nombre: "PABLO", centro: "CEE", cuota: 4, fisioResponsable: "SANDRA", fisioSecundario: "NOELIA", observaciones: "Piscina Lunes" },
-            { id: 32, nombre: "GONZALO", centro: "CEE", cuota: 4, fisioResponsable: "SANDRA", fisioSecundario: "NOELIA", observaciones: "Piscina Lunes" },
-            { id: 33, nombre: "ANDRÉS GUARDE", centro: "CDR", cuota: 4, fisioResponsable: "CHIARA", fisioSecundario: "ANA", observaciones: "Llega >9:30. Comer 1er turno" },
-            { id: 34, nombre: "JAIME", centro: "CEE", cuota: 4, fisioResponsable: "ESTHER", fisioSecundario: "JUAN", observaciones: "Llega 10:30 (Jue 10:45 por fisio). Desayuna 11:00" },
-            { id: 35, nombre: "LOLA", centro: "CEE", cuota: 4, fisioResponsable: "BERTA", fisioSecundario: "ESTHER", observaciones: "Comer en 1er turno" },
-            { id: 36, nombre: "SOFÍA PATRICIO", centro: "CEE", cuota: 4, fisioResponsable: "SANDRA", fisioSecundario: "FERNANDO", observaciones: "Llega cuando quiere. Comer entre 12:30 y 14:30" }
-        ];
-
-        const HORARIOS_OTRAS_DISCIPLINAS = [
-            { alumno: "MARIO ÁLVAREZ", dia: "LUNES", hora: "10:30", duracion: 45, disciplina: "Logopedia" },
-            { alumno: "ETHAN ELEY", dia: "JUEVES", hora: "15:00", duracion: 45, disciplina: "Logopedia" },
-            { alumno: "SARA ESTEPA", dia: "MIÉRCOLES", hora: "11:30", duracion: 45, disciplina: "Logopedia" },
-            { alumno: "SARA ESTEPA", dia: "JUEVES", hora: "10:30", duracion: 45, disciplina: "Terapia Ocupacional" },
-            { alumno: "LUCÍA VELASCO", dia: "LUNES", hora: "11:30", duracion: 45, disciplina: "Terapia Ocupacional" },
-            { alumno: "MARCOS FERNÁNDEZ", dia: "MARTES", hora: "12:15", duracion: 45, disciplina: "Logopedia" }
-        ];
-
-        const ESTRUCTURA_INAMOVIBLE = {
-            "SANDRA_LUNES_09:00": { tipo: "COORDINACION", label: "Coord. Servicios", bloqueo: true, duracion: 45 },
-            "SANDRA_MARTES_09:00": { tipo: "COORDINACION", label: "SESIÓN CLÍNICA", bloqueo: true, duracion: 45 },
-            "SANDRA_JUEVES_09:00": { tipo: "COORDINACION", label: "INDIRECTO CEE", bloqueo: true, duracion: 45 },
-            "SANDRA_VIERNES_09:00": { tipo: "COORDINACION", label: "REUNIÓN EQUIPO", bloqueo: true, duracion: 45 },
-            "VIOLETA_LUNES_09:45": { tipo: "COORDINACION", label: "ECA", bloqueo: true, duracion: 45 },
-            "VIOLETA_MARTES_09:45": { tipo: "COORDINACION", label: "ECA", bloqueo: true, duracion: 45 },
-
-            "ANGELA_LUNES_09:45": { tipo: "RESPI", label: "RESPIRATORIO", bloqueo: true, duracion: 45 },
-            "NOELIA_MARTES_09:45": { tipo: "RESPI", label: "RESPIRATORIO", bloqueo: true, duracion: 45 },
-            "ESTHER_MIÉRCOLES_09:45": { tipo: "RESPI", label: "RESPIRATORIO", bloqueo: true, duracion: 45 },
-            "CHIARA_JUEVES_09:45": { tipo: "RESPI", label: "RESPIRATORIO", bloqueo: true, duracion: 45 },
-            "JUAN_VIERNES_09:45": { tipo: "RESPI", label: "RESPIRATORIO", bloqueo: true, duracion: 45 },
-
-            "SANDRA_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-            "ANGELA_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-            "VIOLETA_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-            "FERNANDO_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-            "BERTA_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-            "ESTHER_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-            "NOELIA_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-            "CHIARA_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-            "ANA_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-            "JUAN_LUNES_11:15": { tipo: "DESAYUNO", label: "Desayuno", bloqueo: true, duracion: 15 },
-
-            "BERTA_LUNES_09:45": { tipo: "DESAHABILITADO", label: "No contratado", bloqueo: true, duracion: 45 }
-        };
-
-        const DETALLE_PISCINA_HORARIOS = [
-            { turno: 1, vestuarioEntrada: "09:45", aguaEntrada: "09:50", aguaSalida: "10:20", aulaLlegada: "10:35" },
-            { turno: 1, vestuarioEntrada: "09:55", aguaEntrada: "10:00", aguaSalida: "10:30", aulaLlegada: "10:45" },
-            { turno: 2, vestuarioEntrada: "10:15", aguaEntrada: "10:30", aguaSalida: "11:00", aulaLlegada: "11:15" },
-            { turno: 2, vestuarioEntrada: "10:25", aguaEntrada: "10:40", aguaSalida: "11:05", aulaLlegada: "11:20" },
-            { turno: 3, vestuarioEntrada: "10:45", aguaEntrada: "11:00", aguaSalida: "11:30", aulaLlegada: "11:45" },
-            { turno: 3, vestuarioEntrada: "11:05", aguaEntrada: "11:20", aguaSalida: "11:45", aulaLlegada: "12:00" },
-            { turno: 4, vestuarioEntrada: "11:20", aguaEntrada: "11:30", aguaSalida: "12:00", aulaLlegada: "12:15" },
-            { turno: 4, vestuarioEntrada: "11:40", aguaEntrada: "11:50", aguaSalida: "12:20", aulaLlegada: "12:35" }
-        ];
-
-        const PISCINA_SEMANA_1 = {
-            "NOELIA_LUNES_09:45": { tipo: "PISCINA", label: "PISCINA (KIKE)", alumno: "KIKE", bloqueo: true, duracion: 45, horaAgua: "09:50-10:20" },
-            "SANDRA_LUNES_09:45": { tipo: "PISCINA", label: "PISCINA (PABLO)", alumno: "PABLO", bloqueo: true, duracion: 45, horaAgua: "10:00-10:30" },
-            "NOELIA_LUNES_10:30": { tipo: "PISCINA", label: "PISCINA (GALLEGO)", alumno: "NICOLÁS GALLEGO", bloqueo: true, duracion: 45, horaAgua: "10:30-11:00" },
-            "SANDRA_LUNES_10:30": { tipo: "PISCINA", label: "PISCINA (GONZALO)", alumno: "GONZALO", bloqueo: true, duracion: 45, horaAgua: "10:40-11:05" },
-            "BERTA_MARTES_09:45": { tipo: "PISCINA", label: "PISCINA (INÉS)", alumno: "INÉS", bloqueo: true, duracion: 45, horaAgua: "09:50-10:20" },
-            "BERTA_MARTES_10:30": { tipo: "PISCINA", label: "PISCINA (LARRAURI)", alumno: "LARRAURI", bloqueo: true, duracion: 45, horaAgua: "10:30-11:00" },
-            "VIOLETA_MIÉRCOLES_09:45": { tipo: "PISCINA", label: "PISCINA (EMMA)", alumno: "EMMA", bloqueo: true, duracion: 45, horaAgua: "09:50-10:20" },
-            "VIOLETA_MIÉRCOLES_10:30": { tipo: "PISCINA", label: "PISCINA (CATALEYA)", alumno: "CATALEYA", bloqueo: true, duracion: 45, horaAgua: "10:30-11:00" },
-            "ESTHER_JUEVES_09:45": { tipo: "PISCINA", label: "PISCINA (ITZIAR)", alumno: "ITZIAR", bloqueo: true, duracion: 45, horaAgua: "09:50-10:20" },
-            "ESTHER_JUEVES_10:30": { tipo: "PISCINA", label: "PISCINA (CARMEN)", alumno: "CARMEN", bloqueo: true, duracion: 45, horaAgua: "10:30-11:00" }
-        };
-
-        const PISCINA_SEMANA_2 = {
-            "NOELIA_LUNES_09:45": { tipo: "PISCINA", label: "PISCINA (CERNUDA)", alumno: "MARÍA CERNUDA", bloqueo: true, duracion: 45, horaAgua: "09:50-10:20" },
-            "SANDRA_LUNES_09:45": { tipo: "PISCINA", label: "PISCINA (SILVIA)", alumno: "SILVIA BORRÁS", bloqueo: true, duracion: 45, horaAgua: "10:00-10:30" },
-            "NOELIA_LUNES_10:30": { tipo: "PISCINA", label: "PISCINA (CARRASCOSA)", alumno: "EDUARDO CARRASCOSA", bloqueo: true, duracion: 45, horaAgua: "10:30-11:00" },
-            "SANDRA_LUNES_10:30": { tipo: "PISCINA", label: "PISCINA (ALDA)", alumno: "ÁLVARO ALDA", bloqueo: true, duracion: 45, horaAgua: "10:40-11:05" },
-            "BERTA_MARTES_09:45": { tipo: "PISCINA", label: "PISCINA (COCO)", alumno: "COCO", bloqueo: true, duracion: 45, horaAgua: "09:50-10:20" },
-            "BERTA_MARTES_10:30": { tipo: "PISCINA", label: "PISCINA (JULIA)", alumno: "JULIA", bloqueo: true, duracion: 45, horaAgua: "10:30-11:00" },
-            "VIOLETA_MIÉRCOLES_09:45": { tipo: "PISCINA", label: "PISCINA (GIL)", alumno: "CARLOS GIL", bloqueo: true, duracion: 45, horaAgua: "09:50-10:20" },
-            "VIOLETA_MIÉRCOLES_10:30": { tipo: "PISCINA", label: "PISCINA (TONI)", alumno: "TONI", bloqueo: true, duracion: 45, horaAgua: "10:30-11:00" },
-            "ESTHER_JUEVES_09:45": { tipo: "PISCINA", label: "PISCINA (IRENE)", alumno: "IRENE", bloqueo: true, duracion: 45, horaAgua: "09:50-10:20" },
-            "ESTHER_JUEVES_10:30": { tipo: "PISCINA", label: "PISCINA (BELÉN)", alumno: "BELÉN", bloqueo: true, duracion: 45, horaAgua: "10:30-11:00" }
-        };
-
-        function timeToMin(timeStr) {
-            if (!timeStr) return 0;
-            const parts = timeStr.toString().split(':');
-            const h = parseInt(parts[0], 10) || 0;
-            const m = parseInt(parts[1], 10) || 0;
-            return h * 60 + m;
-        }
-
-        function minToTime(mins) {
-            const h = Math.floor(mins / 60).toString().padStart(2, '0');
-            const m = (mins % 60).toString().padStart(2, '0');
-            return `${h}:${m}`;
-        }
+        const {
+            FISIOTERAPEUTAS_INICIALES,
+            DIAS,
+            HORARIOS_15MIN,
+            CATALOGO_ALUMNOS_INICIAL,
+            HORARIOS_OTRAS_DISCIPLINAS,
+            ESTRUCTURA_INAMOVIBLE,
+            DETALLE_PISCINA_HORARIOS,
+            PISCINA_SEMANA_1,
+            PISCINA_SEMANA_2,
+            timeToMin,
+            minToTime
+        } = window.FISIO_DATA;
 
         function App() {
             const [semana, setSemana] = useState("1");
@@ -254,10 +125,43 @@
             const [alumnoBuscado, setAlumnoBuscado] = useState("");
             const [filtroCentro, setFiltroCentro] = useState("TODOS");
             const [modalAsignacion, setModalAsignacion] = useState(null);
+            const [textoLibreModal, setTextoLibreModal] = useState("");
+            const [agregarAlCatalogoModal, setAgregarAlCatalogoModal] = useState(true);
+            const [modalAlumno, setModalAlumno] = useState(null);
+            const [modalFisios, setModalFisios] = useState(false);
+            const [nuevoFisioNombre, setNuevoFisioNombre] = useState("");
             const [notificacion, setNotificacion] = useState(null);
             const [cargandoPersistencia, setCargandoPersistencia] = useState(false);
-            
-            const [catalogoAlumnos, setCatalogoAlumnos] = useState(CATALOGO_ALUMNOS);
+
+            const [fisioterapeutas, setFisioterapeutas] = useState(() => {
+                const saved = localStorage.getItem('atenpace_fisios');
+                if (saved) {
+                    try {
+                        const parsed = JSON.parse(saved);
+                        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                    } catch (e) {}
+                }
+                return FISIOTERAPEUTAS_INICIALES;
+            });
+
+            const [catalogoAlumnos, setCatalogoAlumnos] = useState(() => {
+                const saved = localStorage.getItem('atenpace_alumnos');
+                if (saved) {
+                    try {
+                        const parsed = JSON.parse(saved);
+                        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                    } catch (e) {}
+                }
+                return CATALOGO_ALUMNOS_INICIAL;
+            });
+
+            useEffect(() => {
+                try { localStorage.setItem('atenpace_fisios', JSON.stringify(fisioterapeutas)); } catch (e) {}
+            }, [fisioterapeutas]);
+
+            useEffect(() => {
+                try { localStorage.setItem('atenpace_alumnos', JSON.stringify(catalogoAlumnos)); } catch (e) {}
+            }, [catalogoAlumnos]);
 
             // Load initial state from Firestore or localStorage if available
             const [sesiones, setSesionesState] = useState(() => {
@@ -274,6 +178,7 @@
             const [historialPast, setHistorialPast] = useState([]);
             const [historialFuture, setHistorialFuture] = useState([]);
             const fileInputRef = useRef(null);
+            const jsonInputRef = useRef(null);
 
             // Save persistent data to localStorage & Firestore whenever 'sesiones' changes
             const guardarPersistencia = useCallback((nuevasSesiones) => {
@@ -377,6 +282,11 @@
                 setTimeout(() => setNotificacion(null), 4000);
             };
 
+            const mostrarAviso = (tipo, mensaje, duracionMs = 4000) => {
+                setNotificacion({ tipo, mensaje });
+                setTimeout(() => setNotificacion(null), duracionMs);
+            };
+
             const procesarArchivoExcel = (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
@@ -386,115 +296,147 @@
 
                 reader.onload = (evt) => {
                     try {
-                        const data = new Uint8Array(evt.target.result);
-                        const workbook = XLSX.read(data, { type: 'array' });
-                        
-                        let sesionesImportadas = { ...ESTRUCTURA_INAMOVIBLE };
-                        let contadorSesiones = 0;
+                        const { sesiones: resultadoFinal, contadorSesiones, alumnosNuevos } = window.FISIO_EXCEL.parseExcelWorkbook(
+                            evt.target.result,
+                            fisioterapeutas,
+                            catalogoAlumnos,
+                            diaSeleccionado,
+                            semana
+                        );
 
-                        // Parse each sheet if applicable
-                        workbook.SheetNames.forEach(sheetName => {
-                            const worksheet = workbook.Sheets[sheetName];
-                            const jsonSheet = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-
-                            if (jsonSheet.length < 5) return;
-
-                            // Look for therapist names in header row
-                            let headerRowIdx = -1;
-                            let fisioCols = {};
-
-                            for (let r = 0; r < Math.min(10, jsonSheet.length); r++) {
-                                const row = jsonSheet[r];
-                                if (!row) continue;
-                                row.forEach((cell, colIdx) => {
-                                    if (cell && typeof cell === 'string') {
-                                        const cleanVal = cell.trim().toUpperCase();
-                                        const foundFisio = FISIOTERAPEUTAS.find(f => cleanVal.includes(f));
-                                        if (foundFisio) {
-                                            headerRowIdx = r;
-                                            fisioCols[colIdx] = foundFisio;
-                                        }
-                                    }
-                                });
-                                if (headerRowIdx !== -1) break;
-                            }
-
-                            // Read timetable rows
-                            if (headerRowIdx !== -1) {
-                                for (let r = headerRowIdx + 1; r < jsonSheet.length; r++) {
-                                    const row = jsonSheet[r];
-                                    if (!row || row.length === 0) continue;
-
-                                    let timeVal = row[0] || row[1];
-                                    if (!timeVal) continue;
-
-                                    let horaStr = "";
-                                    if (typeof timeVal === 'number') {
-                                        // Excel time float conversion
-                                        const totalMins = Math.round(timeVal * 24 * 60);
-                                        horaStr = minToTime(totalMins);
-                                    } else {
-                                        const match = timeVal.toString().match(/(\d{1,2}:\d{2})/);
-                                        if (match) horaStr = match[1].padStart(5, '0');
-                                    }
-
-                                    if (!HORARIOS_15MIN.includes(horaStr)) continue;
-
-                                    // Map cell values to therapists
-                                    Object.entries(fisioCols).forEach(([colIdx, fisio]) => {
-                                        const cellVal = row[colIdx];
-                                        if (cellVal && typeof cellVal === 'string' && cellVal.trim().length > 1) {
-                                            const alumnoTexto = cellVal.trim();
-                                            if (["DESAYUNO", "RESPIRATORIO", "ECA", "SESION CLINICA", "INDIRECTO"].some(b => alumnoTexto.toUpperCase().includes(b))) {
-                                                return;
-                                            }
-                                            
-                                            // Match with student catalog or assign text
-                                            const alumnoEncontrado = CATALOGO_ALUMNOS.find(a => 
-                                                a.nombre.toLowerCase().includes(alumnoTexto.toLowerCase()) || 
-                                                alumnoTexto.toLowerCase().includes(a.nombre.split(' ')[0].toLowerCase())
-                                            );
-
-                                            const nombreFinal = alumnoEncontrado ? alumnoEncontrado.nombre : alumnoTexto;
-                                            const key = `${fisio}_${diaSeleccionado}_${horaStr}`;
-
-                                            sesionesImportadas[key] = {
-                                                tipo: "INDIVIDUAL",
-                                                label: nombreFinal,
-                                                alumno: nombreFinal,
-                                                duracion: 45
-                                            };
-                                            contadorSesiones++;
-                                        }
-                                    });
-                                }
-                            }
-                        });
-
-                        const piscinaActual = semana === "1" ? PISCINA_SEMANA_1 : PISCINA_SEMANA_2;
-                        const resultadoFinal = { ...sesionesImportadas, ...piscinaActual };
+                        if (alumnosNuevos && alumnosNuevos.length > 0) {
+                            setCatalogoAlumnos(prev => {
+                                const existentes = new Set(prev.map(a => a.nombre.toUpperCase()));
+                                let nextId = prev.reduce((max, a) => Math.max(max, a.id), 0) + 1;
+                                const añadidos = alumnosNuevos
+                                    .filter(a => !existentes.has(a.nombre.toUpperCase()))
+                                    .map(a => ({ ...a, id: nextId++ }));
+                                return [...prev, ...añadidos];
+                            });
+                        }
 
                         setSesiones(resultadoFinal);
                         setCargandoPersistencia(false);
-                        setNotificacion({
-                            tipo: "exito",
-                            mensaje: `¡Volcado de datos desde Excel completado! Se han cargado ${contadorSesiones} tratamientos.`
-                        });
-                        setTimeout(() => setNotificacion(null), 5000);
-
+                        mostrarAviso(
+                            contadorSesiones > 0 ? "exito" : "advertencia",
+                            contadorSesiones > 0
+                                ? `¡Excel importado! Se han cargado ${contadorSesiones} sesiones${alumnosNuevos.length ? ` y ${alumnosNuevos.length} alumnos` : ""}.`
+                                : "Se leyó el Excel pero no se detectaron sesiones con nombres de fisios u horas válidas (09:00-16:00). Puedes descargar la Plantilla .xlsx para ver el formato exacto.",
+                            5500
+                        );
                     } catch (err) {
                         console.error("Error al procesar Excel:", err);
                         setCargandoPersistencia(false);
-                        setNotificacion({
-                            tipo: "advertencia",
-                            mensaje: "No se pudo interpretar la estructura del Excel. Asegúrate de adjuntar una hoja de cuadrantes válida."
-                        });
-                        setTimeout(() => setNotificacion(null), 5000);
+                        mostrarAviso("advertencia", "No se pudo interpretar el archivo Excel. Asegúrate de que sea un .xlsx o .xls válido.", 5000);
                     }
                 };
 
                 reader.readAsArrayBuffer(file);
                 if (fileInputRef.current) fileInputRef.current.value = "";
+            };
+
+            const exportarBackupJson = () => {
+                const payload = {
+                    version: 2,
+                    fecha: new Date().toISOString(),
+                    semana,
+                    fisioterapeutas,
+                    catalogoAlumnos,
+                    sesiones
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `FisioPlanner_Copia_${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                mostrarAviso("exito", "Copia de seguridad JSON descargada.");
+            };
+
+            const importarBackupJson = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    try {
+                        const data = JSON.parse(evt.target.result);
+                        if (Array.isArray(data.fisioterapeutas) && data.fisioterapeutas.length > 0) {
+                            setFisioterapeutas(data.fisioterapeutas);
+                        }
+                        if (Array.isArray(data.catalogoAlumnos)) {
+                            setCatalogoAlumnos(data.catalogoAlumnos);
+                        }
+                        if (data.sesiones && typeof data.sesiones === "object") {
+                            setSesiones(data.sesiones);
+                        }
+                        mostrarAviso("exito", "Copia de seguridad JSON restaurada correctamente.");
+                    } catch (err) {
+                        mostrarAviso("advertencia", "El archivo JSON no es válido.");
+                    }
+                };
+                reader.readAsText(file);
+                if (jsonInputRef.current) jsonInputRef.current.value = "";
+            };
+
+            const guardarAlumnoModal = (e) => {
+                e.preventDefault();
+                if (!modalAlumno) return;
+                const nombreLimpio = (modalAlumno.nombre || "").trim().toUpperCase();
+                if (!nombreLimpio) {
+                    mostrarAviso("advertencia", "El nombre del alumno es obligatorio.");
+                    return;
+                }
+                const datos = {
+                    nombre: nombreLimpio,
+                    centro: modalAlumno.centro || "CEE",
+                    cuota: Math.max(1, Math.min(10, parseInt(modalAlumno.cuota, 10) || 4)),
+                    fisioResponsable: modalAlumno.fisioResponsable || fisioterapeutas[0] || "",
+                    fisioSecundario: modalAlumno.fisioSecundario || fisioterapeutas[1] || fisioterapeutas[0] || "",
+                    observaciones: (modalAlumno.observaciones || "").trim()
+                };
+
+                if (modalAlumno.id) {
+                    setCatalogoAlumnos(prev => prev.map(a => a.id === modalAlumno.id ? { ...a, ...datos } : a));
+                    mostrarAviso("exito", `Alumno ${nombreLimpio} actualizado.`);
+                } else {
+                    setCatalogoAlumnos(prev => {
+                        const nextId = prev.reduce((max, a) => Math.max(max, a.id), 0) + 1;
+                        return [...prev, { id: nextId, ...datos }];
+                    });
+                    mostrarAviso("exito", `Alumno ${nombreLimpio} añadido al catálogo.`);
+                }
+                setModalAlumno(null);
+            };
+
+            const eliminarAlumno = (id, nombre) => {
+                setCatalogoAlumnos(prev => prev.filter(a => a.id !== id));
+                mostrarAviso("info", `Alumno ${nombre} eliminado del catálogo.`);
+            };
+
+            const agregarFisio = (e) => {
+                e.preventDefault();
+                const nombre = nuevoFisioNombre.trim().toUpperCase();
+                if (!nombre) return;
+                if (fisioterapeutas.includes(nombre)) {
+                    mostrarAviso("advertencia", `El fisio ${nombre} ya existe.`);
+                    return;
+                }
+                setFisioterapeutas(prev => [...prev, nombre]);
+                setNuevoFisioNombre("");
+                mostrarAviso("exito", `Fisioterapeuta ${nombre} añadido.`);
+            };
+
+            const eliminarFisio = (nombre) => {
+                if (fisioterapeutas.length <= 1) {
+                    mostrarAviso("advertencia", "Debe quedar al menos un fisioterapeuta.");
+                    return;
+                }
+                setFisioterapeutas(prev => prev.filter(f => f !== nombre));
+                if (fisioSeleccionado === nombre) {
+                    setFisioSeleccionado(fisioterapeutas.find(f => f !== nombre) || "");
+                }
+                mostrarAviso("info", `Fisioterapeuta ${nombre} eliminado.`);
             };
 
             const actualizarFisioResponsable = (idAlumno, campo, valor) => {
@@ -544,7 +486,7 @@
                     const fisiosOrdenados = [];
                     if (alumno.fisioResponsable) fisiosOrdenados.push(alumno.fisioResponsable);
                     if (alumno.fisioSecundario && alumno.fisioSecundario !== alumno.fisioResponsable) fisiosOrdenados.push(alumno.fisioSecundario);
-                    FISIOTERAPEUTAS.forEach(f => {
+                    fisioterapeutas.forEach(f => {
                         if (!fisiosOrdenados.includes(f)) fisiosOrdenados.push(f);
                     });
 
@@ -669,35 +611,48 @@
                 }
 
                 setModalAsignacion({ fisio, dia, hora, key, actual });
+                setTextoLibreModal("");
             };
 
-            const guardarAsignacionManual = (nombreAlumno) => {
+            const guardarAsignacionManual = (nombreAlumno, guardarEnCatalogo = false) => {
                 if (!modalAsignacion) return;
-                const { key } = modalAsignacion;
+                const { key, fisio } = modalAsignacion;
+                const nombreFinal = (nombreAlumno || "").trim().toUpperCase();
 
-                if (!nombreAlumno) {
+                if (!nombreFinal) {
                     setSesiones(prev => {
                         const copia = { ...prev };
                         delete copia[key];
                         return copia;
                     });
                 } else {
+                    if (guardarEnCatalogo && !catalogoAlumnos.some(a => a.nombre.toUpperCase() === nombreFinal)) {
+                        setCatalogoAlumnos(prev => {
+                            const nextId = prev.reduce((max, a) => Math.max(max, a.id), 0) + 1;
+                            return [...prev, {
+                                id: nextId,
+                                nombre: nombreFinal,
+                                centro: "CEE",
+                                cuota: 4,
+                                fisioResponsable: fisio,
+                                fisioSecundario: fisioterapeutas.find(f => f !== fisio) || fisio,
+                                observaciones: "Añadido desde cuadrante"
+                            }];
+                        });
+                    }
                     setSesiones(prev => ({
                         ...prev,
                         [key]: {
                             tipo: "INDIVIDUAL",
-                            label: nombreAlumno,
-                            alumno: nombreAlumno,
+                            label: nombreFinal,
+                            alumno: nombreFinal,
                             duracion: 45
                         }
                     }));
                 }
                 setModalAsignacion(null);
-                setNotificacion({
-                    tipo: "exito",
-                    mensaje: nombreAlumno ? `Asignado ${nombreAlumno} correctamente.` : "Sesión liberada."
-                });
-                setTimeout(() => setNotificacion(null), 3000);
+                setTextoLibreModal("");
+                mostrarAviso("exito", nombreFinal ? `Asignado ${nombreFinal} correctamente.` : "Sesión liberada.", 3000);
             };
 
             return (
@@ -774,12 +729,19 @@
                                     </button>
                                 </div>
 
-                                {/* Excel File Upload Button */}
+                                {/* Excel & Backup Buttons */}
                                 <input
                                     type="file"
                                     ref={fileInputRef}
                                     onChange={procesarArchivoExcel}
                                     accept=".xlsx, .xls"
+                                    className="hidden"
+                                />
+                                <input
+                                    type="file"
+                                    ref={jsonInputRef}
+                                    onChange={importarBackupJson}
+                                    accept=".json"
                                     className="hidden"
                                 />
                                 <button
@@ -789,6 +751,42 @@
                                 >
                                     <i className="fa-solid fa-file-excel"></i>
                                     <span>Cargar Excel</span>
+                                </button>
+
+                                <button
+                                    onClick={() => window.FISIO_EXCEL.exportarCuadranteExcel(sesiones, fisioterapeutas, catalogoAlumnos, false)}
+                                    className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-700/50 font-semibold text-xs px-2.5 py-2 rounded-xl transition-all flex items-center gap-1.5"
+                                    title="Descargar cuadrante y alumnos en Excel (.xlsx)"
+                                >
+                                    <i className="fa-solid fa-download"></i>
+                                    <span className="hidden lg:inline">Excel</span>
+                                </button>
+
+                                <button
+                                    onClick={() => window.FISIO_EXCEL.exportarCuadranteExcel(sesiones, fisioterapeutas, catalogoAlumnos, true)}
+                                    className="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-700/50 font-semibold text-xs px-2.5 py-2 rounded-xl transition-all flex items-center gap-1.5"
+                                    title="Descargar plantilla vacía en Excel (.xlsx) para rellenar"
+                                >
+                                    <i className="fa-solid fa-file-arrow-down"></i>
+                                    <span className="hidden lg:inline">Plantilla</span>
+                                </button>
+
+                                <button
+                                    onClick={exportarBackupJson}
+                                    className="bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-700/50 font-semibold text-xs px-2.5 py-2 rounded-xl transition-all flex items-center gap-1.5"
+                                    title="Guardar copia de seguridad (JSON)"
+                                >
+                                    <i className="fa-solid fa-floppy-disk"></i>
+                                    <span className="hidden xl:inline">Copia</span>
+                                </button>
+
+                                <button
+                                    onClick={() => jsonInputRef.current && jsonInputRef.current.click()}
+                                    className="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-700/50 font-semibold text-xs px-2.5 py-2 rounded-xl transition-all flex items-center gap-1.5"
+                                    title="Cargar copia de seguridad (JSON)"
+                                >
+                                    <i className="fa-solid fa-upload"></i>
+                                    <span className="hidden xl:inline">Restaurar</span>
                                 </button>
 
                                 <button
@@ -839,8 +837,8 @@
                                 </span>
                             </div>
                             <div className="flex gap-4 text-slate-400 text-xs">
-                                <span><strong className="text-white">10</strong> Fisios</span>
-                                <span><strong className="text-white">36</strong> Alumnos</span>
+                                <span><strong className="text-white">{fisioterapeutas.length}</strong> Fisios</span>
+                                <span><strong className="text-white">{catalogoAlumnos.length}</strong> Alumnos</span>
                                 <span className="text-emerald-400 font-semibold">
                                     <i className="fa-solid fa-circle-check mr-1"></i>
                                     {catalogoAlumnos.filter(a => Object.values(sesiones).filter(s => s.alumno === a.nombre).length >= a.cuota).length}/{catalogoAlumnos.length} con cuota completa
@@ -943,7 +941,7 @@
                                         <thead className="sticky top-0 z-20 bg-slate-900 border-b border-slate-700 text-xs">
                                             <tr>
                                                 <th className="p-2.5 font-bold w-16 text-center sticky left-0 bg-slate-900 z-30 border-r border-slate-700 shadow-md">Hora (15m)</th>
-                                                {FISIOTERAPEUTAS.map(f => (
+                                                {fisioterapeutas.map(f => (
                                                     <th key={f} className="p-2.5 font-bold text-center border-r border-slate-700/50 last:border-0">
                                                         {f}
                                                     </th>
@@ -953,14 +951,14 @@
                                         <tbody className="divide-y divide-slate-700/30 text-xs">
                                             {(() => {
                                                 const skipMap = {};
-                                                FISIOTERAPEUTAS.forEach(f => { skipMap[f] = 0; });
+                                                fisioterapeutas.forEach(f => { skipMap[f] = 0; });
 
                                                 return HORARIOS_15MIN.map(hora => (
                                                     <tr key={hora} className="hover:bg-slate-700/20 transition-colors">
                                                         <td className="p-1.5 text-center font-bold text-slate-400 sticky left-0 bg-slate-900 z-10 border-r border-slate-700 text-[11px] shadow-md border-b border-slate-800/50">
                                                             {hora}
                                                         </td>
-                                                        {FISIOTERAPEUTAS.map(fisio => {
+                                                        {fisioterapeutas.map(fisio => {
                                                             if (skipMap[fisio] > 0) {
                                                                 skipMap[fisio]--;
                                                                 return null;
@@ -1041,7 +1039,7 @@
                                         onChange={e => setFisioSeleccionado(e.target.value)}
                                         className="w-full sm:w-auto bg-slate-900 border border-slate-700 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                                     >
-                                        {FISIOTERAPEUTAS.map(f => (
+                                        {fisioterapeutas.map(f => (
                                             <option key={f} value={f}>{f}</option>
                                         ))}
                                     </select>
@@ -1345,7 +1343,7 @@
                                             className="w-full bg-slate-900 border border-slate-700 pl-10 pr-4 py-2 rounded-xl text-xs sm:text-sm text-white focus:ring-2 focus:ring-indigo-500 outline-none"
                                         />
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-xs text-slate-400">Centro:</span>
                                         <select
                                             value={filtroCentro}
@@ -1356,6 +1354,20 @@
                                             <option value="CEE">CEE</option>
                                             <option value="CDR">CDR</option>
                                         </select>
+                                        <button
+                                            onClick={() => setModalAlumno({ nombre: "", centro: "CEE", cuota: 4, fisioResponsable: fisioterapeutas[0] || "", fisioSecundario: fisioterapeutas[1] || fisioterapeutas[0] || "", observaciones: "" })}
+                                            className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow"
+                                        >
+                                            <i className="fa-solid fa-user-plus"></i>
+                                            <span>Añadir Alumno</span>
+                                        </button>
+                                        <button
+                                            onClick={() => setModalFisios(true)}
+                                            className="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5"
+                                        >
+                                            <i className="fa-solid fa-user-doctor"></i>
+                                            <span>Fisios ({fisioterapeutas.length})</span>
+                                        </button>
                                     </div>
                                 </div>
 
@@ -1392,7 +1404,7 @@
                                                             onChange={e => actualizarFisioResponsable(alumno.id, 'fisioResponsable', e.target.value)}
                                                             className="w-full bg-slate-800 border border-slate-700 text-white rounded-lg p-1 text-[11px] outline-none focus:ring-1 focus:ring-indigo-500"
                                                         >
-                                                            {FISIOTERAPEUTAS.map(f => (
+                                                            {fisioterapeutas.map(f => (
                                                                 <option key={f} value={f}>{f}</option>
                                                             ))}
                                                         </select>
@@ -1404,17 +1416,35 @@
                                                             onChange={e => actualizarFisioResponsable(alumno.id, 'fisioSecundario', e.target.value)}
                                                             className="w-full bg-slate-800 border border-slate-700 text-white rounded-lg p-1 text-[11px] outline-none focus:ring-1 focus:ring-indigo-500"
                                                         >
-                                                            {FISIOTERAPEUTAS.map(f => (
+                                                            {fisioterapeutas.map(f => (
                                                                 <option key={f} value={f}>{f}</option>
                                                             ))}
                                                         </select>
                                                     </div>
                                                 </div>
 
-                                                <p className="text-xs text-slate-400 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/80 leading-relaxed">
-                                                    <i className="fa-solid fa-circle-info text-indigo-400 mr-1.5"></i>
-                                                    {alumno.observaciones}
-                                                </p>
+                                                <div className="flex items-center justify-between gap-2 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/80">
+                                                    <p className="text-xs text-slate-400 leading-relaxed flex-1">
+                                                        <i className="fa-solid fa-circle-info text-indigo-400 mr-1.5"></i>
+                                                        {alumno.observaciones || "Sin observaciones"}
+                                                    </p>
+                                                    <div className="flex items-center gap-1 shrink-0">
+                                                        <button
+                                                            onClick={() => setModalAlumno({ ...alumno })}
+                                                            title="Editar alumno"
+                                                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white text-xs transition"
+                                                        >
+                                                            <i className="fa-solid fa-pen"></i>
+                                                        </button>
+                                                        <button
+                                                            onClick={() => eliminarAlumno(alumno.id, alumno.nombre)}
+                                                            title="Eliminar alumno"
+                                                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white text-xs transition"
+                                                        >
+                                                            <i className="fa-solid fa-trash-can"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
                                             </div>
                                         );
                                     })}
@@ -1483,7 +1513,7 @@
                                 </div>
 
                                 <div className="space-y-3">
-                                    <label className="text-xs font-semibold text-slate-300 block">Seleccionar Alumno (45 minutos):</label>
+                                    <label className="text-xs font-semibold text-slate-300 block">Seleccionar del catálogo (45 minutos):</label>
                                     <select
                                         id="selectAlumnoModal"
                                         defaultValue={modalAsignacion.actual?.alumno || ""}
@@ -1494,6 +1524,26 @@
                                             <option key={a.id} value={a.nombre}>{a.nombre} ({a.centro})</option>
                                         ))}
                                     </select>
+
+                                    <div className="pt-2 border-t border-slate-700/60 space-y-2">
+                                        <label className="text-xs font-semibold text-slate-300 block">O escribir nombre a mano (nuevo alumno / nota):</label>
+                                        <input
+                                            type="text"
+                                            value={textoLibreModal}
+                                            onChange={e => setTextoLibreModal(e.target.value)}
+                                            placeholder="Ej. MARÍA LÓPEZ"
+                                            className="w-full bg-slate-900 border border-slate-700 text-white rounded-xl p-2.5 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+                                        />
+                                        <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={agregarAlCatalogoModal}
+                                                onChange={e => setAgregarAlCatalogoModal(e.target.checked)}
+                                                className="rounded border-slate-600 bg-slate-900 text-emerald-500"
+                                            />
+                                            <span>Guardar también en el catálogo de Alumnos</span>
+                                        </label>
+                                    </div>
                                 </div>
 
                                 <div className="flex gap-2 justify-end border-t border-slate-700 pt-4">
@@ -1505,13 +1555,154 @@
                                     </button>
                                     <button
                                         onClick={() => {
-                                            const sel = document.getElementById("selectAlumnoModal");
-                                            guardarAsignacionManual(sel ? sel.value : "");
+                                            if (textoLibreModal.trim()) {
+                                                guardarAsignacionManual(textoLibreModal.trim(), agregarAlCatalogoModal);
+                                            } else {
+                                                const sel = document.getElementById("selectAlumnoModal");
+                                                guardarAsignacionManual(sel ? sel.value : "", false);
+                                            }
                                         }}
                                         className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30"
                                     >
                                         Guardar
                                     </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Modal Añadir / Editar Alumno */}
+                    {modalAlumno && (
+                        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                            <form onSubmit={guardarAlumnoModal} className="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+                                <div className="flex justify-between items-center border-b border-slate-700 pb-3">
+                                    <h3 className="font-bold text-white text-sm">
+                                        {modalAlumno.id ? "Editar Alumno" : "Nuevo Alumno"}
+                                    </h3>
+                                    <button type="button" onClick={() => setModalAlumno(null)} className="text-slate-400 hover:text-white p-1">
+                                        <i className="fa-solid fa-xmark text-base"></i>
+                                    </button>
+                                </div>
+
+                                <div className="space-y-3 text-xs">
+                                    <div>
+                                        <label className="text-slate-300 font-semibold block mb-1">Nombre completo:</label>
+                                        <input
+                                            type="text"
+                                            required
+                                            value={modalAlumno.nombre}
+                                            onChange={e => setModalAlumno({ ...modalAlumno, nombre: e.target.value })}
+                                            placeholder="Ej. LUCÍA MARTÍNEZ"
+                                            className="w-full bg-slate-900 border border-slate-700 text-white rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-indigo-500"
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="text-slate-300 font-semibold block mb-1">Centro:</label>
+                                            <select
+                                                value={modalAlumno.centro}
+                                                onChange={e => setModalAlumno({ ...modalAlumno, centro: e.target.value })}
+                                                className="w-full bg-slate-900 border border-slate-700 text-white rounded-xl p-2.5 outline-none"
+                                            >
+                                                <option value="CEE">CEE</option>
+                                                <option value="CDR">CDR</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="text-slate-300 font-semibold block mb-1">Cuota semanal:</label>
+                                            <input
+                                                type="number"
+                                                min="1"
+                                                max="10"
+                                                value={modalAlumno.cuota}
+                                                onChange={e => setModalAlumno({ ...modalAlumno, cuota: e.target.value })}
+                                                className="w-full bg-slate-900 border border-slate-700 text-white rounded-xl p-2.5 outline-none"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="text-slate-300 font-semibold block mb-1">Fisio Principal:</label>
+                                            <select
+                                                value={modalAlumno.fisioResponsable}
+                                                onChange={e => setModalAlumno({ ...modalAlumno, fisioResponsable: e.target.value })}
+                                                className="w-full bg-slate-900 border border-slate-700 text-white rounded-xl p-2.5 outline-none"
+                                            >
+                                                {fisioterapeutas.map(f => <option key={f} value={f}>{f}</option>)}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="text-slate-300 font-semibold block mb-1">Fisio Secundario:</label>
+                                            <select
+                                                value={modalAlumno.fisioSecundario}
+                                                onChange={e => setModalAlumno({ ...modalAlumno, fisioSecundario: e.target.value })}
+                                                className="w-full bg-slate-900 border border-slate-700 text-white rounded-xl p-2.5 outline-none"
+                                            >
+                                                {fisioterapeutas.map(f => <option key={f} value={f}>{f}</option>)}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="text-slate-300 font-semibold block mb-1">Observaciones:</label>
+                                        <textarea
+                                            rows="2"
+                                            value={modalAlumno.observaciones}
+                                            onChange={e => setModalAlumno({ ...modalAlumno, observaciones: e.target.value })}
+                                            placeholder="Horarios de ruta, comedor, preferencias..."
+                                            className="w-full bg-slate-900 border border-slate-700 text-white rounded-xl p-2.5 outline-none"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="flex gap-2 justify-end border-t border-slate-700 pt-4">
+                                    <button type="button" onClick={() => setModalAlumno(null)} className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-700">
+                                        Cancelar
+                                    </button>
+                                    <button type="submit" className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">
+                                        Guardar Alumno
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    )}
+
+                    {/* Modal Gestionar Fisioterapeutas */}
+                    {modalFisios && (
+                        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                            <div className="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+                                <div className="flex justify-between items-center border-b border-slate-700 pb-3">
+                                    <h3 className="font-bold text-white text-sm">Gestionar Fisioterapeutas</h3>
+                                    <button onClick={() => setModalFisios(false)} className="text-slate-400 hover:text-white p-1">
+                                        <i className="fa-solid fa-xmark text-base"></i>
+                                    </button>
+                                </div>
+
+                                <form onSubmit={agregarFisio} className="flex gap-2">
+                                    <input
+                                        type="text"
+                                        value={nuevoFisioNombre}
+                                        onChange={e => setNuevoFisioNombre(e.target.value)}
+                                        placeholder="Nombre del nuevo fisio..."
+                                        className="flex-1 bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                    <button type="submit" className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">
+                                        Añadir
+                                    </button>
+                                </form>
+
+                                <div className="max-h-60 overflow-y-auto space-y-1.5">
+                                    {fisioterapeutas.map(f => (
+                                        <div key={f} className="flex items-center justify-between bg-slate-900/70 px-3 py-2 rounded-xl border border-slate-700/60 text-xs">
+                                            <span className="font-semibold text-white">{f}</span>
+                                            <button
+                                                onClick={() => eliminarFisio(f)}
+                                                className="text-slate-400 hover:text-rose-400 p-1"
+                                                title="Eliminar fisioterapeuta"
+                                            >
+                                                <i className="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </div>
