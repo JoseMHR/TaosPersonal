@@ -22,7 +22,7 @@ Cada carpeta dentro de este repositorio representa una web o aplicación indepen
 | Proyecto                        | Carpeta                                | Categoría       | Stack Técnico                          | Enlace en Producción                                                  |
 | :------------------------------ | :------------------------------------- | :-------------- | :------------------------------------- | :-------------------------------------------------------------------- |
 | **Boda Elena & José**           | [`/boda`](./boda/)                     | Evento          | Tailwind CSS, Google Fonts, Vanilla JS | [Ver web](https://josemhr.github.io/TaosPersonal/boda/)               |
-| **Violeta FisioPlanner**        | [`/fisioplanner`](./fisioplanner/)     | Herramienta     | React 18 (UMD), Tailwind CSS, SheetJS  | [Lanzar app](https://josemhr.github.io/TaosPersonal/fisioplanner/)    |
+| **Planificador Piso 3D**        | [`/planificador-piso`](./planificador-piso/) | Herramienta | Three.js r164, Tailwind CSS, Vanilla JS | [Abrir app](https://josemhr.github.io/TaosPersonal/planificador-piso/) |
 | **Juegos & Puzzles de Tati**    | [`/juegos-puzzles`](./juegos-puzzles/) | Entretenimiento | Tailwind CSS, Canvas / JS Touch        | [Jugar ahora](https://josemhr.github.io/TaosPersonal/juegos-puzzles/) |
 | **Misión: Alsacia**             | [`/viaje-alsacia`](./viaje-alsacia/)   | Viaje Familiar  | React 18, Tailwind CSS, Leaflet Maps   | [Ver guía](https://josemhr.github.io/TaosPersonal/viaje-alsacia/)     |
 | **Planning Visita Madrid 2026** | [`/viaje-madrid`](./viaje-madrid/)     | Viaje           | Tailwind CSS, Responsive UI            | [Ver ruta](https://josemhr.github.io/TaosPersonal/viaje-madrid/)      |
