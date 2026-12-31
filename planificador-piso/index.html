@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zeta Avenue A-1-2-H — Planificador 3D + Presupuesto (AEDAS Homes)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Importmap para Three.js r164 + OrbitControls -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+            }
+        }
+    </script>
+    <link href="css/estilos.css" rel="stylesheet">
+</head>
+
+<body class="bg-slate-950 text-slate-100 h-screen w-screen flex flex-col">
+
+    <!-- =================================================================== -->
+    <!-- BARRA SUPERIOR ULTRA-COMPACTA                                       -->
+    <!-- =================================================================== -->
+    <header
+        class="z-30 bg-slate-900/95 border-b border-slate-800 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 backdrop-blur-md">
+        <!-- Marca e info oficial del piso -->
+        <div class="flex items-center gap-2">
+            <div
+                class="h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-black text-white text-sm shadow-lg shadow-emerald-600/20">
+                Z
+            </div>
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <h1 id="plan-title" class="text-xs sm:text-sm font-extrabold tracking-tight text-white">Zeta Avenue
+                        · A-1-2-H</h1>
+                    <span id="plan-area-badge"
+                        class="hidden md:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        73,02 m² + 9,92 m² Terraza
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controles Compactos: Vistas (3D | 2D | P), Muros (Auto | ½ | Todo), VR, Cotas y Sol -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <!-- Selector Vista Ultra-Compacto -->
+            <div class="flex items-center bg-slate-950/90 p-0.5 rounded-xl border border-slate-800">
+                <button data-view="orbit" title="Vista orbital 3D libre"
+                    class="view-btn px-2 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white transition">
+                    3D
+                </button>
+                <button data-view="top2d" title="Plano cenital 2D exacto"
+                    class="view-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition">
+                    2D
+                </button>
+                <button data-view="person"
+                    title="Paseo en primera persona (1,68 m - usa WASD / Flechas y arrastra para mirar)"
+                    class="view-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition">
+                    P
+                </button>
+            </div>
+
+            <!-- Selector Compacto de Corte de Muros -->
+            <div class="flex items-center bg-slate-950/90 p-0.5 rounded-xl border border-slate-800"
+                title="Altura de visualización de paredes">
+                <span class="text-[10px] text-slate-400 pl-1.5 pr-1 hidden sm:inline">Muros:</span>
+                <button data-wall="0.90" title="Corte bajo (0,90 m) para máxima visibilidad"
+                    class="wall-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white transition">
+                    Auto
+                </button>
+                <button data-wall="1.40" title="Media altura (1,40 m)"
+                    class="wall-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white transition">
+                    ½
+                </button>
+                <button data-wall="2.50" title="Altura completa hasta techo (2,50 m)"
+                    class="wall-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white transition">
+                    Todo
+                </button>
+            </div>
+
+            <!-- Botón Zona VR 2,00 x 2,00 m -->
+            <button id="btn-toggle-vr"
+                title="Mostrar/ocultar área de juego Realidad Virtual (2,00 × 2,00 m) en el salón"
+                class="px-2 py-1 rounded-xl text-[11px] font-bold bg-emerald-600/25 text-emerald-200 border border-emerald-500/40 hover:bg-emerald-600/40 transition flex items-center gap-1">
+                <span>🥽 VR</span>
+                <span id="vr-status-dot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            </button>
+
+            <!-- Botón Cotas -->
+            <button id="btn-toggle-dims" title="Mostrar/ocultar cotas oficiales del plano"
+                class="px-2 py-1 rounded-xl text-[11px] font-semibold bg-indigo-600/25 text-indigo-200 border border-indigo-500/40 hover:bg-indigo-600/40 transition">
+                📏
+            </button>
+
+            <!-- Luz solar Málaga compacta -->
+            <div class="hidden xl:flex items-center gap-1 bg-slate-950/80 px-2 py-1 rounded-xl border border-slate-800"
+                title="Hora solar en Málaga (orientación real según la brújula del plano)">
+                <span class="text-[11px]">☀️</span>
+                <input id="sun-slider" type="range" min="8" max="20" step="0.25" value="13.5"
+                    class="w-16 accent-amber-400 cursor-pointer">
+                <span id="sun-label" class="text-[10px] font-mono text-amber-300 w-9">13:30</span>
+            </div>
+        </div>
+
+        <!-- Proyecto, Ejemplo, Vacío y Resumen Compra -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btn-undo" title="Deshacer (Ctrl/Cmd + Z)"
+                class="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">↶</button>
+            <button id="btn-save-project" title="Guardar proyecto completo (.json)"
+                class="px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">💾
+                Guardar</button>
+            <button id="btn-load-project" title="Cargar proyecto (.json)"
+                class="px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">📂
+                Cargar</button>
+            <input type="file" id="input-load-project" accept=".json,application/json" class="hidden">
+            <button id="btn-new-project" title="Empezar otra vivienda desde cero (calcar plano o importar JSON)"
+                class="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-amber-600/80 hover:bg-amber-500 text-white transition">Nuevo
+                proyecto</button>
+            <button id="btn-preset-example"
+                title="Cargar vuestra distribución personalizada por defecto (2 despachos, cama 180+tocador, chaise ventana+TV 75+VR, breakfast+airfryer+escurridor y terraza con huerto)"
+                class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition">
+                Ejemplo
+            </button>
+            <button id="btn-clear-furniture"
+                title="Dejar el piso vacío (solo cocina, baños y armarios empotrados incluidos en obra)"
+                class="px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-rose-900/70 text-slate-200 hover:text-rose-200 border border-slate-700 transition">
+                Vacío
+            </button>
+            <button id="btn-open-summary-top" title="Ver lista final de compra, enlaces y suma total (€)"
+                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition flex items-center gap-1">
+                <span>🛒</span>
+                <span id="header-total-badge" class="font-mono">0 €</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- CONTENEDOR PRINCIPAL: VISOR 3D + PANEL LATERAL                      -->
+    <!-- =================================================================== -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+        <!-- ÁREA DEL LIENZO 3D -->
+        <main id="viewport-container"
+            class="relative flex-1 min-w-0 min-h-0 h-[54vh] lg:h-full bg-slate-900 overflow-hidden">
+            <!-- Barra flotante superior: Saltos rápidos por estancia -->
+            <div
+                class="absolute top-2 left-2 right-2 z-20 flex items-center justify-between gap-2 pointer-events-none flex-wrap">
+                <div id="room-focus-bar"
+                    class="pointer-events-auto flex items-center gap-1 bg-slate-950/75 backdrop-blur-md p-1 rounded-xl border border-white/10 overflow-x-auto max-w-full">
+                </div>
+
+                <div
+                    class="pointer-events-auto flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-md px-2 py-1 rounded-xl border border-white/10 text-[10px]">
+                    <label class="flex items-center gap-1 cursor-pointer text-slate-200 font-medium">
+                        <input id="chk-snap" type="checkbox" checked class="accent-emerald-500 rounded">
+                        <span>Imán 5cm</span>
+                    </label>
+                    <span class="text-slate-600">|</span>
+                    <label class="flex items-center gap-1 cursor-pointer text-slate-200 font-medium">
+                        <input id="chk-labels" type="checkbox" checked class="accent-indigo-500 rounded">
+                        <span>Etiquetas</span>
+                    </label>
+                </div>
+
+                <!-- Pintura por estancia -->
+                <div class="w-full flex">
+                    <div
+                        class="pointer-events-auto relative flex items-center gap-1.5 bg-slate-950/80 backdrop-blur-md px-2 py-1 rounded-xl border border-white/10 text-[11px]">
+                        <span title="Pintar paredes (elige estancia o haz clic sobre ella)">🎨</span>
+                        <select id="paint-room-select"
+                            class="bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-0.5 text-slate-100 focus:outline-none"></select>
+                        <button id="btn-paint-swatch" title="Color actual de las paredes: pulsa para cambiarlo"
+                            class="flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">
+                            <span id="paint-swatch-dot" class="h-4 w-4 rounded-md border border-white/40"></span>
+                            <span id="paint-swatch-name" class="text-slate-200 font-semibold">Blanco roto</span>
+                        </button>
+                        <div id="paint-popover"
+                            class="hidden absolute top-full left-0 mt-1 w-64 rounded-2xl bg-slate-950/95 border border-indigo-500/50 shadow-2xl p-2.5 space-y-2">
+                            <div id="paint-palette" class="grid grid-cols-6 gap-1.5"></div>
+                            <label
+                                class="flex items-center justify-between gap-2 bg-slate-900 rounded-lg px-2 py-1 border border-slate-800">
+                                <span class="text-slate-300">Color libre</span>
+                                <input id="paint-custom" type="color" value="#f7f5f0"
+                                    class="h-6 w-10 bg-transparent border-0 cursor-pointer">
+                            </label>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button id="btn-paint-reset"
+                                    class="py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Restablecer
+                                    blanco</button>
+                                <button id="btn-paint-all"
+                                    class="py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">Toda
+                                    la casa</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="legacy-banner"
+                class="hidden absolute bottom-3 right-3 z-20 max-w-xs rounded-2xl bg-slate-950/95 border border-amber-500/50 p-3 text-[11px] text-slate-200 shadow-2xl space-y-2">
+                <p>Tienes una distribución guardada de la versión anterior.</p>
+                <div class="flex gap-1.5">
+                    <button id="btn-legacy-restore"
+                        class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold">Recuperarla</button>
+                    <button id="btn-legacy-dismiss" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300">Quedarme
+                        con la nueva</button>
+                </div>
+            </div>
+
+            <!-- Banner de ayuda en Modo Primera Persona (P) -->
+            <div id="person-hud"
+                class="hidden pointer-events-none absolute top-12 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-xl bg-indigo-950/90 border border-indigo-400/40 text-[11px] text-indigo-100 font-semibold shadow-lg">
+                🚶 Modo Persona (1,68 m): Usa <kbd class="px-1 bg-indigo-800 rounded">WASD</kbd> o <kbd
+                    class="px-1 bg-indigo-800 rounded">Flechas</kbd> para caminar y arrastra el ratón para mirar
+            </div>
+
+            <!-- Capas HTML para etiquetas de estancias y cotas de paso -->
+            <div id="overlay-labels" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
+            <div id="overlay-clearances" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
+
+            <!-- INSPECTOR FLOTANTE DEL MUEBLE SELECCIONADO (CON PRECIO, LINK, LADO CHAISE Y ALTURA Y) -->
+            <div id="inspector-panel"
+                class="hidden absolute bottom-3 left-3 z-20 w-80 sm:w-96 max-w-[calc(100%-1.5rem)] rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-indigo-500/50 shadow-2xl p-3 text-xs">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                    <div class="min-w-0 flex-1">
+                        <input id="insp-name-input" type="text"
+                            class="w-full bg-transparent font-bold text-white text-sm leading-tight border-b border-transparent focus:border-indigo-400 focus:outline-none truncate"
+                            value="Mueble">
+                        <p id="insp-status" class="text-[11px] text-emerald-400 font-medium mt-0.5">✓ Ubicación libre
+                        </p>
+                    </div>
+                    <button id="btn-insp-close"
+                        class="h-6 w-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold shrink-0">✕</button>
+                </div>
+
+                <!-- Botón especial para invertir lado Chaise Longue (solo visible si es chaise) -->
+                <div id="insp-chaise-row" class="hidden mb-2">
+                    <button id="btn-flip-chaise"
+                        class="w-full py-1.5 px-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/40 text-indigo-200 font-bold text-[11px] transition flex items-center justify-center gap-1.5">
+                        <span>↔ Cambiar lado del Chaise Longue</span>
+                        <span id="chaise-side-label"
+                            class="px-1.5 py-0.2 rounded bg-indigo-500/30 text-[10px]">Derecha</span>
+                    </button>
+                    <button id="btn-mirror-side"
+                        class="hidden w-full mt-1 py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] transition">↔
+                        Cambiar lado del Chaise Longue</button>
+                </div>
+
+                <!-- Rotación rápida -->
+                <div class="mb-2 bg-slate-900/80 rounded-xl p-1.5 border border-slate-800">
+                    <div class="flex items-center justify-between mb-1 px-1">
+                        <span class="text-[10px] text-slate-400 font-medium">Rotación (tecla <kbd
+                                class="text-indigo-300">R</kbd>)</span>
+                        <span id="insp-rot-val" class="font-mono font-bold text-indigo-300">0°</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button id="btn-rot-m45"
+                            class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">-45°</button>
+                        <input id="insp-rot-slider" type="range" min="0" max="359" step="1" value="0"
+                            class="flex-1 accent-indigo-500 cursor-pointer">
+                        <button id="btn-rot-p45"
+                            class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">+45°</button>
+                        <button id="btn-rot-p90"
+                            class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">+90°</button>
+                    </div>
+                </div>
+
+                <!-- Dimensiones editables (Ancho, Fondo, Alto, Elevación Suelo/Encimera) en cm -->
+                <div class="grid grid-cols-4 gap-1.5 mb-2">
+                    <div class="bg-slate-900/80 rounded-xl p-1.5 border border-slate-800">
+                        <label class="block text-[9px] text-slate-400">Ancho cm</label>
+                        <input id="insp-w" type="number" min="10" max="600" step="1"
+                            class="w-full bg-transparent font-mono font-bold text-white focus:outline-none">
+                    </div>
+                    <div class="bg-slate-900/80 rounded-xl p-1.5 border border-slate-800">
+                        <label class="block text-[9px] text-slate-400">Fondo cm</label>
+                        <input id="insp-d" type="number" min="5" max="600" step="1"
+                            class="w-full bg-transparent font-mono font-bold text-white focus:outline-none">
+                    </div>
+                    <div class="bg-slate-900/80 rounded-xl p-1.5 border border-slate-800">
+                        <label class="block text-[9px] text-slate-400">Alto cm</label>
+                        <input id="insp-h" type="number" min="2" max="250" step="1"
+                            class="w-full bg-transparent font-mono font-bold text-white focus:outline-none">
+                    </div>
+                    <div class="bg-slate-900/80 rounded-xl p-1.5 border border-slate-800"
+                        title="0 cm = suelo | 90 cm = sobre encimera/isla">
+                        <label class="block text-[9px] text-amber-300">Base Y cm</label>
+                        <input id="insp-y" type="number" min="0" max="210" step="5"
+                            class="w-full bg-transparent font-mono font-bold text-amber-200 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Precio (€) y Enlace de Compra -->
+                <div class="grid grid-cols-3 gap-1.5 mb-2">
+                    <div class="bg-slate-900/80 rounded-xl p-1.5 border border-slate-800">
+                        <label class="block text-[9px] text-emerald-400 font-semibold">Precio (€)</label>
+                        <input id="insp-price" type="number" min="0" step="0.01" placeholder="0"
+                            class="w-full bg-transparent font-mono font-bold text-emerald-300 focus:outline-none">
+                    </div>
+                    <div
+                        class="col-span-2 bg-slate-900/80 rounded-xl p-1.5 border border-slate-800 flex items-center gap-1">
+                        <div class="flex-1 min-w-0">
+                            <label class="block text-[9px] text-sky-400 font-semibold">Link tienda (URL)</label>
+                            <input id="insp-url" type="url" placeholder="https://..."
+                                class="w-full bg-transparent text-[11px] text-sky-200 focus:outline-none truncate">
+                        </div>
+                        <a id="insp-open-url" href="#" target="_blank" rel="noopener noreferrer"
+                            title="Abrir enlace de tienda"
+                            class="hidden px-2 py-1 rounded-lg bg-sky-600/30 hover:bg-sky-600 text-sky-200 hover:text-white text-[10px] font-bold">🔗</a>
+                    </div>
+                </div>
+
+                <!-- Color y Acciones -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-xl border border-slate-800">
+                        <label for="insp-color" class="text-[10px] text-slate-300">Color:</label>
+                        <input id="insp-color" type="color"
+                            class="h-5 w-6 rounded cursor-pointer bg-transparent border-0">
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-insp-dup"
+                            class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition">
+                            Duplicar
+                        </button>
+                        <button id="btn-insp-del"
+                            class="px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold shadow transition">
+                            Quitar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botón flotante para contraer / expandir el panel lateral derecho -->
+            <button id="btn-toggle-panel" title="Ocultar panel lateral"
+                class="absolute z-20 bottom-2 right-2 lg:bottom-auto lg:right-0 lg:top-1/2 lg:-translate-y-1/2 px-2.5 py-1.5 lg:px-1.5 lg:py-5 rounded-xl lg:rounded-r-none lg:rounded-l-xl bg-slate-950/90 hover:bg-indigo-600 text-slate-200 hover:text-white border border-slate-700 lg:border-r-0 shadow-xl backdrop-blur-md text-xs font-bold transition flex items-center gap-1">
+                <span id="panel-toggle-icon">❯</span>
+                <span id="panel-toggle-text" class="lg:hidden text-[11px]">Ocultar panel</span>
+            </button>
+
+            <!-- Toast notificación -->
+            <div id="toast"
+                class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 opacity-0 -translate-y-2 transition-all duration-300 px-4 py-2 rounded-xl bg-slate-900/95 border border-emerald-400/40 text-white text-xs font-semibold shadow-2xl">
+                Listo
+            </div>
+        </main>
+
+        <!-- =============================================================== -->
+        <!-- PANEL LATERAL DERECHO: LISTA/€, +MUEBLE IA, CATÁLOGO Y OBRA     -->
+        <!-- =============================================================== -->
+
+        <aside id="side-panel"
+            class="w-full lg:w-[420px] xl:w-[450px] h-[46vh] lg:h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col z-20">
+
+            <!-- Pestañas de Navegación -->
+            <div class="grid grid-cols-3 gap-1 p-1.5 bg-slate-950/90 border-b border-slate-800">
+                <button data-tab="active"
+                    class="side-tab py-2 px-1 rounded-xl text-[11px] font-bold bg-indigo-600 text-white transition text-center">
+                    🛒 Lista / € <span id="active-count-badge"
+                        class="ml-0.5 px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">0</span>
+                </button>
+                <button data-tab="creator"
+                    class="side-tab py-2 px-1 rounded-xl text-[11px] font-semibold text-emerald-300 hover:bg-slate-800 transition text-center">
+                    ✨ + Mueble
+                </button>
+                <button data-tab="catalog"
+                    class="side-tab py-2 px-1 rounded-xl text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition text-center">
+                    📚 Catálogo
+                </button>
+            </div>
+
+            <!-- PESTAÑA 1: LISTA DE COMPRA EN EL PLANO, LINKS Y PRESUPUESTO TOTAL -->
+            <div id="tab-active" class="tab-pane flex-1 flex flex-col overflow-hidden">
+                <div
+                    class="px-3 py-2 bg-slate-950/50 border-b border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Muebles colocados (edita precio € y link)</span>
+                    <span id="priced-count-label" class="text-emerald-300 font-medium">0 con precio</span>
+                </div>
+
+                <div id="active-furniture-list" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
+
+                <!-- Pie fijo con SUMA TOTAL DEL PRESUPUESTO y botón de Resumen Final -->
+                <div class="p-3 bg-slate-950 border-t border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Presupuesto Total
+                                Sumado</div>
+                            <div id="links-ready-label" class="text-[10px] text-sky-400">0 enlaces guardados</div>
+                        </div>
+                        <div id="total-budget-display"
+                            class="text-lg sm:text-xl font-extrabold font-mono text-emerald-400">
+                            0,00 €
+                        </div>
+                    </div>
+                    <button id="btn-open-summary"
+                        class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-1.5">
+                        <span>📋</span>
+                        <span>Ver Tabla Final de Compra / Exportar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 2: CREADOR INTELIGENTE DE MUEBLES (IA GEMINI + MANUAL CON PRECIO Y LINK) -->
+            <div id="tab-creator" class="tab-pane hidden flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+                <div
+                    class="rounded-2xl bg-gradient-to-br from-emerald-950/80 to-slate-950 border border-emerald-500/40 p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-emerald-300 flex items-center gap-1.5">🧠 Creador inteligente de
+                            muebles</span>
+                        <span id="ai-mode-badge"
+                            class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200">Analizador
+                            local</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 leading-snug">
+                        Pega la ficha del producto (Conforama, Amazon, IKEA…) con su enlace y, si puedes, añade la foto.
+                    </p>
+                    <textarea id="smart-prompt" rows="4"
+                        placeholder="Ej: Aparador Oslo roble, 3 puertas y 2 cajones, patas negras&#10;Ancho: 180 cm / Fondo: 40 cm / Alto: 75 cm&#10;199,99 €&#10;https://..."
+                        class="w-full rounded-xl bg-slate-950/95 border border-slate-700 p-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"></textarea>
+                    <div id="photo-drop"
+                        class="flex items-center gap-2 rounded-xl border border-dashed border-slate-600 bg-slate-950/70 p-2 cursor-pointer">
+                        <img id="smart-image-preview" alt="Foto del mueble"
+                            class="hidden h-14 w-14 object-contain rounded-lg bg-white">
+                        <span class="flex-1 text-[11px] text-slate-400">📷 Foto del mueble: clic, arrastra o pega
+                            (Ctrl/Cmd + V)</span>
+                        <button id="btn-image-clear"
+                            class="hidden px-2 py-1 rounded-lg bg-slate-800 text-slate-300">✕</button>
+                        <input id="smart-image" type="file" accept="image/*" class="hidden">
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="btn-local-parse"
+                            class="py-1.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">
+                            🔍 Analizar y previsualizar
+                        </button>
+                        <button id="btn-ai-parse"
+                            class="py-1.5 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
+                            ✨ Modelar con IA (foto)
+                        </button>
+                    </div>
+                    <details class="rounded-xl bg-slate-950/70 border border-slate-800 p-2">
+                        <summary class="cursor-pointer text-[11px] font-semibold text-sky-300">Sin clave API: usar
+                            cualquier chat de IA (gratis)</summary>
+                        <div class="space-y-1.5 pt-2 text-[11px] text-slate-300">
+                            <p>1) Copia el encargo. 2) Pégalo en Gemini / ChatGPT / Claude junto con la foto. 3) Pega
+                                aquí el JSON que te devuelva.</p>
+                            <button id="btn-copy-ai-prompt"
+                                class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold">📋
+                                Copiar encargo para la IA</button>
+                            <textarea id="ai-json" rows="3" placeholder='{"name": "...", "parts": [...]}'
+                                class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 font-mono text-[10px] text-white"></textarea>
+                            <button id="btn-load-ai-json"
+                                class="w-full py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-bold">Cargar
+                                respuesta en la vista previa</button>
+                        </div>
+                    </details>
+                    <details class="rounded-xl bg-slate-950/70 border border-slate-800 p-2">
+                        <summary class="cursor-pointer text-[11px] font-semibold text-slate-300">Configurar IA directa
+                            (opcional, clave Gemini)</summary>
+                        <div class="space-y-1.5 pt-2 text-[11px] text-slate-400">
+                            <input id="ai-key" type="password" autocomplete="off"
+                                placeholder="Pega tu clave de Google AI Studio"
+                                class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-white">
+                            <input id="ai-model" type="text" placeholder="Modelo (por defecto gemini-3.8-flash)"
+                                class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-white">
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button id="btn-ai-key-save"
+                                    class="py-1 rounded-lg bg-emerald-700 text-white font-semibold">Guardar
+                                    clave</button>
+                                <button id="btn-ai-key-clear" class="py-1 rounded-lg bg-slate-800 text-slate-300">Borrar
+                                    clave</button>
+                            </div>
+                            <p>La clave se queda solo en este navegador; no se incluye en el proyecto .json.</p>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- Vista previa de lo interpretado -->
+                <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-2 space-y-1.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="font-bold text-white text-xs">Vista previa 3D (así se añadirá)</h3>
+                        <label id="parts-toggle-row"
+                            class="hidden items-center gap-1 text-[10px] text-indigo-200 cursor-pointer">
+                            <input id="chk-use-parts" type="checkbox" checked class="accent-indigo-500"> Modelo por
+                            piezas de la IA
+                        </label>
+                    </div>
+                    <canvas id="preview-canvas" style="height:190px" class="w-full rounded-xl bg-slate-900"></canvas>
+                    <div id="interpret-summary" class="flex flex-wrap gap-1 px-1 text-[10px]"></div>
+                </div>
+
+                <!-- Campos detallados editables para ajustar o crear directamente -->
+                <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-3 space-y-2.5">
+                    <h3 class="font-bold text-white text-xs">Ficha del Mueble (Medidas, Forma, Link y €)</h3>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="col-span-2">
+                            <label class="block text-[10px] text-slate-400 mb-0.5">Nombre / Modelo</label>
+                            <input id="new-name" type="text" placeholder="Ej: Sofá Chaise Longue Kave"
+                                value="Mueble Personalizado"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-medium focus:outline-none focus:border-indigo-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-0.5">Forma / Tipo 3D</label>
+                            <select id="new-archetype"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white focus:outline-none"></select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-0.5">Estancia destino</label>
+                            <select id="new-room"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white focus:outline-none"></select>
+                        </div>
+                    </div>
+
+                    <!-- Medidas en cm + Altura base -->
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-0.5">Ancho cm</label>
+                            <input id="new-w" type="number" min="10" max="600" value="255"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-0.5">Fondo cm</label>
+                            <input id="new-d" type="number" min="2" max="600" value="155"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-0.5">Alto cm</label>
+                            <input id="new-h" type="number" min="1" max="250" value="86"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-amber-300 mb-0.5">Base Y cm</label>
+                            <select id="new-y"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1 py-1.5 font-mono text-amber-200">
+                                <option value="0">0 (Suelo)</option>
+                                <option value="90">90 (Isla/Enc.)</option>
+                                <option value="75">75 (Mesa)</option>
+                                <option value="65">65 (Pared TV)</option>
+                                <option value="85">85 (Pared)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Detalles de forma -->
+                    <div class="grid grid-cols-5 gap-1.5">
+                        <div><label class="block text-[10px] text-slate-400 mb-0.5">Cajones</label><input
+                                id="new-drawers" type="number" min="0" max="12" placeholder="-"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 font-mono text-white">
+                        </div>
+                        <div><label class="block text-[10px] text-slate-400 mb-0.5">Puertas</label><input id="new-doors"
+                                type="number" min="0" max="8" placeholder="-"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 font-mono text-white">
+                        </div>
+                        <div><label class="block text-[10px] text-slate-400 mb-0.5">Baldas</label><input
+                                id="new-shelves" type="number" min="0" max="10" placeholder="-"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 font-mono text-white">
+                        </div>
+                        <div><label class="block text-[10px] text-slate-400 mb-0.5">Plazas</label><input id="new-seats"
+                                type="number" min="0" max="6" placeholder="-"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 font-mono text-white">
+                        </div>
+                        <div><label class="block text-[10px] text-slate-400 mb-0.5">Patas</label><select id="new-legs"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1 py-1 text-white">
+                                <option value="">Auto</option>
+                                <option value="wood">Madera</option>
+                                <option value="metal">Metal</option>
+                                <option value="none">Sin patas</option>
+                            </select></div>
+                    </div>
+
+                    <!-- Precio, Enlace y Color -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-emerald-400 font-semibold mb-0.5">Precio (€)</label>
+                            <input id="new-price" type="number" min="0" step="0.01" placeholder="Ej: 899"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-emerald-300">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-[10px] text-sky-400 font-semibold mb-0.5">Enlace donde
+                                comprarlo</label>
+                            <input id="new-url" type="url" placeholder="https://www.ikea.com/..."
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sky-200">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <div
+                            class="flex items-center gap-2 bg-slate-900 px-2.5 py-1.5 rounded-xl border border-slate-800">
+                            <label class="text-[11px] text-slate-300">Color:</label>
+                            <input id="new-color" type="color" value="#cfc8bc"
+                                class="h-6 w-8 rounded cursor-pointer bg-transparent border-0">
+                        </div>
+                        <button id="btn-manual-create-place"
+                            class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow transition">
+                            ➕ Incorporar al Plano Ahora
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 3: CATÁLOGO DE MUEBLES RÁPIDOS -->
+            <div id="tab-catalog" class="tab-pane hidden flex-1 overflow-y-auto p-3 space-y-2.5">
+                <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-[11px] font-semibold text-slate-300 whitespace-nowrap">Meter en:</label>
+                        <select id="spawn-room-select"
+                            class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-emerald-300 font-semibold focus:outline-none"></select>
+                    </div>
+                    <input id="catalog-search" type="search" placeholder="Buscar mueble (ej: lámpara, baño, cuna…)"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                    <div class="flex flex-wrap items-center gap-1">
+                        <button data-cat="Todos"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-600 text-white whitespace-nowrap">Todos</button>
+                        <button data-cat="Salón"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Salón/TV</button>
+                        <button data-cat="Dormitorio"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Dormitorio</button>
+                        <button data-cat="Cocina"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Breakfast/Cocina</button>
+                        <button data-cat="Baño"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Baño</button>
+                        <button data-cat="Despacho"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Teletrabajo</button>
+                        <button data-cat="Comedor"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Comedor
+                            (Opc.)</button>
+                        <button data-cat="Terraza"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Terraza/Huerto</button>
+                        <button data-cat="Entrada"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Entrada</button>
+                        <button data-cat="Limpieza"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Limpieza</button>
+                        <button data-cat="Clima"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Clima</button>
+                        <button data-cat="Tecnología"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Tecnología</button>
+                        <button data-cat="Decoración"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Decoración/Luz</button>
+                        <button data-cat="Infantil"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Infantil</button>
+                        <button data-cat="Mascotas"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Mascotas</button>
+                        <button data-cat="Deporte"
+                            class="cat-pill px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Deporte</button>
+                    </div>
+                </div>
+                <div id="catalog-grid" class="space-y-1.5"></div>
+            </div>
+
+        </aside>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL RESUMEN FINAL DE COMPRA, ENLACES, CSV Y COPIA DE SEGURIDAD    -->
+    <!-- =================================================================== -->
+    <div id="summary-modal"
+        class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+        <div
+            class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h2 id="summary-title" class="text-base font-extrabold text-white">🛒 Lista Final de Muebles
+                        Elegidos — Zeta Avenue A-1-2-H</h2>
+                    <p class="text-xs text-slate-400">Resumen con medidas verificadas en el plano, enlaces de compra y
+                        presupuesto total</p>
+                </div>
+                <button id="btn-close-summary"
+                    class="h-8 w-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">✕</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4">
+                <div class="overflow-x-auto rounded-xl border border-slate-800">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-950 text-slate-300 uppercase text-[10px]">
+                            <tr>
+                                <th class="py-2.5 px-3">Mueble</th>
+                                <th class="py-2.5 px-3">Estancia</th>
+                                <th class="py-2.5 px-3">Medidas (cm)</th>
+                                <th class="py-2.5 px-3">Enlace de Compra</th>
+                                <th class="py-2.5 px-3 text-right">Precio (€)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summary-table-body" class="divide-y divide-slate-800 bg-slate-900/60"></tbody>
+                        <tfoot class="bg-slate-950 font-bold text-sm">
+                            <tr>
+                                <td colspan="4" class="py-3 px-3 text-right text-slate-300">TOTAL PRESUPUESTO MUEBLES:
+                                </td>
+                                <td id="summary-modal-total"
+                                    class="py-3 px-3 text-right font-mono text-emerald-400 text-base">0,00 €</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div
+                class="px-5 py-3 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <button id="btn-backup-json"
+                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold transition">
+                        💾 Guardar Proyecto (.json)
+                    </button>
+                    <input type="file" id="input-restore-json" accept=".json" class="hidden">
+                    <button id="btn-restore-json"
+                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold transition">
+                        📂 Cargar Proyecto (.json)
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-copy-shopping-list"
+                        class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
+                        📋 Copiar Lista
+                    </button>
+                    <button id="btn-download-csv"
+                        class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">
+                        📊 Descargar Excel (.CSV)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL NUEVO PROYECTO                                                -->
+    <!-- =================================================================== -->
+    <div id="new-project-modal"
+        class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3">
+        <div
+            class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold text-white">Nuevo proyecto (vivienda vacía)</h2>
+                <button id="btn-close-new"
+                    class="h-8 w-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">✕</button>
+            </div>
+            <p class="text-slate-400">Se conservan catálogo, creador de muebles, pintura y presupuesto. Guarda antes tu
+                proyecto actual (💾) si quieres archivarlo; el botón ↶ también lo recupera.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button id="btn-new-trace"
+                    class="p-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-left">✏️ Calcar un
+                    plano 2D<div class="font-normal text-[11px] text-indigo-100">Sube la imagen, calibra y dibuja
+                        estancias</div></button>
+                <button id="btn-new-edit"
+                    class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-left">🛠️ Editar
+                    plano actual<div class="font-normal text-[11px] text-slate-400">Solo proyectos propios</div>
+                </button>
+                <button id="btn-new-a12h"
+                    class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-left">🏠 Zeta
+                    A-1-2-H vacía<div class="font-normal text-[11px] text-slate-400">Vuelve a vuestro piso sin muebles
+                    </div></button>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-2">
+                <h3 class="font-bold text-white">📄 Importar plano JSON</h3>
+                <p class="text-slate-400">Pídeme en el chat: «convierte este PDF al formato de la plantilla» y pega aquí
+                    el resultado.</p>
+                <textarea id="plan-json" rows="6"
+                    placeholder='{"format":"planner3d-plan","rooms":[...],"openings":[...]}'
+                    class="w-full rounded-lg bg-slate-900 border border-slate-700 p-2 font-mono text-[10px] text-white"></textarea>
+                <div class="flex flex-wrap gap-1.5">
+                    <button id="btn-plan-import"
+                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Crear
+                        desde este JSON</button>
+                    <button id="btn-plan-file"
+                        class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 font-semibold">📂 Elegir archivo
+                        .json</button>
+                    <button id="btn-plan-template"
+                        class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 font-semibold">⬇️ Descargar
+                        plantilla</button>
+                    <button id="btn-plan-template-show"
+                        class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 font-semibold">Ver ejemplo
+                        aquí</button>
+                    <input type="file" id="input-plan-file" accept=".json,application/json" class="hidden">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- EDITOR / CALCO DE PLANO 2D                                          -->
+    <!-- =================================================================== -->
+    <div id="editor-modal" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col text-xs">
+        <div class="flex flex-wrap items-center gap-1.5 p-2 border-b border-slate-800 bg-slate-900">
+            <input id="ed-name" type="text" value="Nueva vivienda"
+                class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white w-40">
+            <button id="ed-btn-image" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 font-semibold">🖼️ Imagen
+                del plano</button>
+            <input type="file" id="ed-image" accept="image/*" class="hidden">
+            <label class="flex items-center gap-1 text-slate-400">Opacidad <input id="ed-opacity" type="range" min="0.1"
+                    max="1" step="0.05" value="0.5" class="w-20"></label>
+            <span class="text-slate-600">|</span>
+            <button data-tool="pan" class="ed-tool px-2 py-1 rounded-lg bg-slate-800 text-slate-200">✋ Mover</button>
+            <button data-tool="calib" class="ed-tool px-2 py-1 rounded-lg bg-slate-800 text-slate-200">📐
+                Calibrar</button>
+            <input id="ed-calib-m" type="number" min="0.1" step="0.01" value="3"
+                title="Longitud real de la línea de referencia (m)"
+                class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1 text-amber-200">
+            <span class="text-slate-400">m</span>
+            <button data-tool="room" class="ed-tool px-2 py-1 rounded-lg bg-slate-800 text-slate-200">⬛
+                Habitación</button>
+            <input id="ed-room-name" type="text" placeholder="Nombre (Salón…)"
+                class="w-32 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white">
+            <select id="ed-room-type" class="bg-slate-950 border border-slate-700 rounded-lg px-1 py-1 text-white">
+                <option value="interior">Interior</option>
+                <option value="bath">Baño</option>
+                <option value="terrace">Terraza</option>
+            </select>
+            <button data-tool="wall" class="ed-tool px-2 py-1 rounded-lg bg-slate-800 text-slate-200">▬ Muro</button>
+            <button data-tool="door" class="ed-tool px-2 py-1 rounded-lg bg-slate-800 text-slate-200">🚪 Puerta</button>
+            <button data-tool="window" class="ed-tool px-2 py-1 rounded-lg bg-slate-800 text-slate-200">🪟
+                Ventana</button>
+            <label class="flex items-center gap-1 text-slate-400">ancho <input id="ed-open-w" type="number" min="0.4"
+                    step="0.05" value="0.8"
+                    class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1 text-white"> m</label>
+            <button data-tool="erase" class="ed-tool px-2 py-1 rounded-lg bg-slate-800 text-rose-300">🧽 Borrar</button>
+        </div>
+        <canvas id="ed-canvas" class="flex-1" style="min-height:0"></canvas>
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2 border-t border-slate-800 bg-slate-900">
+            <span id="ed-status" class="text-slate-400"></span>
+            <div class="flex gap-1.5">
+                <button id="ed-download" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 font-semibold">⬇️
+                    Plano .json</button>
+                <button id="ed-cancel" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200">Cancelar</button>
+                <button id="ed-generate"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Generar
+                    3D</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Carga: primero Three.js, después los ficheros de js/indice.js y asset/indice.js -->
+    <script src="js/indice.js"></script>
+    <script src="asset/indice.js"></script>
+    <script src="js/cargador.js"></script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+        Object.assign(window, { THREE, OrbitControls, RoundedBoxGeometry });
+        loadApp();
+    </script>
+</body>
+
+</html>
